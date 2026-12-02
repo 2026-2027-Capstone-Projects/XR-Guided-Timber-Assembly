@@ -4,14 +4,24 @@ using UnityEngine.Localization;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
+using UnityEngine.XR.Interaction.Toolkit.UI;
 using Unity.XR.CoreUtils;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Jump;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Movement;
 
 public class PopupUIManager : MonoBehaviour
 {
+    public enum AssemblyMode
+    {
+        Exploration,
+        Tutorial
+    }
+
     public static PopupUIManager Instance { get; private set; }
     public event System.Action PopupClosed;
+    public event System.Action<AssemblyMode> ModeSelected;
+    public AssemblyMode SelectedMode { get; private set; }
+    public bool HasSelectedMode { get; private set; }
 
     [SerializeField] private GameObject _anchorObject;
     [SerializeField] private GameObject popupPanel;
@@ -38,6 +48,7 @@ public class PopupUIManager : MonoBehaviour
     private GameObject handednessPrompt;
     private TMP_Text handednessPromptText;
     private LocalizedString handednessPromptString;
+    private GameObject modePrompt;
     private readonly List<Behaviour> suspendedJumpProviders = new List<Behaviour>();
     private readonly List<Behaviour> suspendedGrabProviders = new List<Behaviour>();
     private bool warnedAboutMissingCamera;
@@ -66,6 +77,10 @@ public class PopupUIManager : MonoBehaviour
             SuspendLocomotion(suspendedJumpProviders, false);
             EnsureHandednessPrompt();
         }
+        else if (!HasSelectedMode)
+        {
+            EnsureModePrompt();
+        }
     }
 
     private void Update()
@@ -88,6 +103,7 @@ public class PopupUIManager : MonoBehaviour
                 QuestInspectionInput.SetHandedness(leftHanded);
                 HideHandednessPrompt();
                 AttachToOffHand();
+                EnsureModePrompt();
             }
             return;
         }
@@ -222,6 +238,107 @@ public class PopupUIManager : MonoBehaviour
             Destroy(handednessPrompt);
             handednessPrompt = null;
             handednessPromptText = null;
+        }
+    }
+
+    private void EnsureModePrompt()
+    {
+        if (modePrompt != null || HasSelectedMode)
+        {
+            return;
+        }
+
+        Camera mainCamera = Camera.main;
+        if (mainCamera == null)
+        {
+            if (!warnedAboutMissingCamera)
+            {
+                Debug.LogError("Cannot display the mode prompt because no MainCamera was found.", this);
+                warnedAboutMissingCamera = true;
+            }
+            return;
+        }
+
+        SuspendLocomotion(suspendedJumpProviders, false);
+        modePrompt = new GameObject("Mode Selection Prompt", typeof(RectTransform), typeof(Canvas), typeof(Image),
+            typeof(GraphicRaycaster), typeof(TrackedDeviceGraphicRaycaster));
+        modePrompt.transform.SetParent(mainCamera.transform, false);
+        modePrompt.transform.localPosition = new Vector3(0f, 0f, 1.3f);
+        modePrompt.transform.localScale = Vector3.one * 0.0014f;
+        modePrompt.GetComponent<RectTransform>().sizeDelta = new Vector2(800f, 300f);
+
+        Canvas canvas = modePrompt.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.WorldSpace;
+        Image background = modePrompt.GetComponent<Image>();
+        background.color = new Color(0.08f, 0.1f, 0.12f, 0.95f);
+
+        GameObject textObject = new GameObject("Prompt Text", typeof(RectTransform), typeof(TextMeshProUGUI));
+        textObject.transform.SetParent(modePrompt.transform, false);
+        RectTransform textRect = textObject.GetComponent<RectTransform>();
+        textRect.anchorMin = new Vector2(0.5f, 0.5f);
+        textRect.anchorMax = new Vector2(0.5f, 0.5f);
+        textRect.sizeDelta = new Vector2(760f, 80f);
+        textRect.anchoredPosition = new Vector2(0f, 85f);
+        TMP_Text promptText = textObject.GetComponent<TextMeshProUGUI>();
+        promptText.text = "Please select a mode:";
+        promptText.fontSize = 34f;
+        promptText.alignment = TextAlignmentOptions.Center;
+        promptText.raycastTarget = false;
+
+        CreateModeButton("Exploration Mode", new Vector2(-175f, -55f), AssemblyMode.Exploration);
+        CreateModeButton("Tutorial Mode", new Vector2(175f, -55f), AssemblyMode.Tutorial);
+    }
+
+    private void CreateModeButton(string label, Vector2 position, AssemblyMode mode)
+    {
+        GameObject buttonObject = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(modePrompt.transform, false);
+        RectTransform buttonRect = buttonObject.GetComponent<RectTransform>();
+        buttonRect.anchorMin = new Vector2(0.5f, 0.5f);
+        buttonRect.anchorMax = new Vector2(0.5f, 0.5f);
+        buttonRect.sizeDelta = new Vector2(300f, 90f);
+        buttonRect.anchoredPosition = position;
+
+        Image buttonImage = buttonObject.GetComponent<Image>();
+        buttonImage.color = new Color(0.2f, 0.29f, 0.34f, 1f);
+        Button button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = buttonImage;
+        ColorBlock colors = button.colors;
+        colors.normalColor = new Color(0.2f, 0.29f, 0.34f, 1f);
+        colors.highlightedColor = new Color(0.3f, 0.42f, 0.47f, 1f);
+        colors.pressedColor = new Color(0.13f, 0.2f, 0.24f, 1f);
+        button.colors = colors;
+        button.onClick.AddListener(() => SelectMode(mode));
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(8f, 4f);
+        labelRect.offsetMax = new Vector2(-8f, -4f);
+        TMP_Text buttonText = labelObject.GetComponent<TextMeshProUGUI>();
+        buttonText.text = label;
+        buttonText.fontSize = 26f;
+        buttonText.alignment = TextAlignmentOptions.Center;
+        buttonText.raycastTarget = false;
+    }
+
+    private void SelectMode(AssemblyMode mode)
+    {
+        SelectedMode = mode;
+        HasSelectedMode = true;
+        HideModePrompt();
+        RestoreLocomotion(suspendedJumpProviders);
+        ModeSelected?.Invoke(mode);
+    }
+
+    private void HideModePrompt()
+    {
+        if (modePrompt != null)
+        {
+            Destroy(modePrompt);
+            modePrompt = null;
         }
     }
 
@@ -441,6 +558,7 @@ public class PopupUIManager : MonoBehaviour
             ClosePopup();
         }
         HideHandednessPrompt();
+        HideModePrompt();
         RestoreLocomotion(suspendedJumpProviders);
         RestoreLocomotion(suspendedGrabProviders);
     }
