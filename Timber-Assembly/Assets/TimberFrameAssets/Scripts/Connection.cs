@@ -565,8 +565,8 @@ public class Connection : MonoBehaviour
                 _hoverOutline.ManagedOutlines?.Remove(hoverOutline); // TODO: Add functionality to toggle management on/off so I don't have to repeatedly add/remove (easy fix)
             }
 
-            inspectable.SnapToInitialPosition();
             inspectable.PartTransform.SetParent(_partOriginalParents[i], true);
+            inspectable.SnapToInitialPosition();
 
             inspectable.DisableSelecting = false;
             if (inspectable.interactable != null)

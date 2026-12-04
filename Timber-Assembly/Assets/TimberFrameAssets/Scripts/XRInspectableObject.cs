@@ -30,7 +30,10 @@ public class XRInspectablePart : MonoBehaviour
 
     private Transform partTransform;
     private Vector3 _initialPosition;
+    private Quaternion _initialRotation;
+    private Vector3 _initialLocalScale;
     private Vector3 originalPartPosition;
+    private Transform originalPartParent;
     private bool hasOriginalPartPosition;
     private Coroutine moveCoroutine;
     private LocalizedString localizedInfoTextHeader;
@@ -61,7 +64,14 @@ public class XRInspectablePart : MonoBehaviour
 
     public Transform PartTransform => partTransform;
 
-    public void SnapToInitialPosition() => partTransform.position = _initialPosition;
+    /// <summary>
+    /// Returns the part to its full-structure pose. Call once the part is back under its original parent.
+    /// </summary>
+    public void SnapToInitialPosition()
+    {
+        partTransform.SetPositionAndRotation(_initialPosition, _initialRotation);
+        partTransform.localScale = _initialLocalScale;
+    }
 
     private void Awake()
     {
@@ -71,6 +81,8 @@ public class XRInspectablePart : MonoBehaviour
             () => InteractionModeState.Current == InteractionMode.Part || DisableSelecting);
         partTransform = transform.parent != null ? transform.parent : transform;
         _initialPosition = partTransform.position;
+        _initialRotation = partTransform.rotation;
+        _initialLocalScale = partTransform.localScale;
 
         // Cache the LocalizedStrings
         localizedInfoTextHeader = PartInfo.GetName(partID);
@@ -141,6 +153,8 @@ public class XRInspectablePart : MonoBehaviour
 
         if (inspectionViewController != null)
         {
+            // Re-baseline rotation/scale in the current parent (a connection may own the part right now)
+            inspectionViewController.Bind(partTransform);
             inspectionViewController.SetInspecting(true);
         }
 
@@ -235,7 +249,8 @@ public class XRInspectablePart : MonoBehaviour
 
         if (!hasOriginalPartPosition)
         {
-            originalPartPosition = partTransform.position;
+            originalPartParent = partTransform.parent;
+            originalPartPosition = partTransform.localPosition;
             hasOriginalPartPosition = true;
         }
 
@@ -267,9 +282,15 @@ public class XRInspectablePart : MonoBehaviour
 
     public void EndInspection()
     {
+        // If the owning connection already collapsed and re-parented this part, it has restored the full-structure pose
+        bool parentChanged = hasOriginalPartPosition && partTransform.parent != originalPartParent;
+
         if (inspectionViewController != null)
         {
-            inspectionViewController.ResetInspectionViewOnExit();
+            if (!parentChanged)
+            {
+                inspectionViewController.ResetInspectionViewOnExit();
+            }
             inspectionViewController.SetInspecting(false);
         }
 
@@ -291,7 +312,10 @@ public class XRInspectablePart : MonoBehaviour
             moveCoroutine = null;
         }
 
-        partTransform.position = originalPartPosition;
+        if (partTransform.parent == originalPartParent)
+        {
+            partTransform.localPosition = originalPartPosition;
+        }
         hasOriginalPartPosition = false;
     }
 }
