@@ -14,6 +14,8 @@ public class XRInspectablePart : MonoBehaviour
     [Tooltip("Auto-detected on the same GameObject if left empty.")]
     [SerializeField] private XRHoverOutline hoverOutline;
 
+    [SerializeField] private LineRenderer[] _explodeLineRenderers;
+
     [Header("Selection Placement")]
     [SerializeField, Min(0.1f)] private float cameraDistance = 1.5f;
 
@@ -23,14 +25,21 @@ public class XRInspectablePart : MonoBehaviour
     [SerializeField] private InspectionUIController inspectionUIController;
     [Header("Documented Dimensions")]
     [SerializeField] private PartDimensionData documentedDimensions;
+    [Tooltip("For non-rectangular parts (side angles, panels, etc.). Leave empty for rectangular parts")]
+    [SerializeField] private PartShapeDimensionData documentedShapeDimensions;
 
-    private XRSimpleInteractable interactable;
     private Transform partTransform;
+    private Vector3 _initialPosition;
     private Vector3 originalPartPosition;
     private bool hasOriginalPartPosition;
     private Coroutine moveCoroutine;
     private LocalizedString localizedInfoTextHeader;
     private LocalizedString localizedInfoTextBody;
+
+
+    public XRSimpleInteractable interactable;
+    public bool DisableSelecting = false;
+    public LineRenderer[] ExplodeLineRenderers;
 
     /// <summary> Getter for the part identifier, used for fetching data and display in the popup. </summary>
     public PartInfo.ID PartID => partID;
@@ -50,11 +59,16 @@ public class XRInspectablePart : MonoBehaviour
     /// <summary> Getter for the localized part description text, used for display in the popup. </summary>
     public LocalizedString PartDescription => localizedInfoTextBody;
 
+    public Transform PartTransform => partTransform;
+
+    public void SnapToInitialPosition() => partTransform.position = _initialPosition;
+
     private void Awake()
     {
         // Cache reference to UX interface
         interactable = GetComponent<XRSimpleInteractable>();
-        partTransform = transform.parent ?? transform;
+        partTransform = transform.parent != null ? transform.parent : transform;
+        _initialPosition = partTransform.position;
 
         // Cache the LocalizedStrings
         localizedInfoTextHeader = PartInfo.GetName(partID);
@@ -85,14 +99,16 @@ public class XRInspectablePart : MonoBehaviour
 
     public void OnSelect(SelectEnterEventArgs args)
     {
+        if (DisableSelecting) return;
+        //ShowDimensionsPopup();
         TriggerPopup();
     }
 
     public void OnActivate(ActivateEventArgs args)
     {
+        if (DisableSelecting) return;
         TriggerPopup();
     }
-
 
     // Starts inspecting this part, exactly as if the user had selected it directly
     // Used exclusively by the catalog. Does nothing if no popup manager exists or user hasn't chosen a hand yet
@@ -100,12 +116,11 @@ public class XRInspectablePart : MonoBehaviour
     {
         TriggerPopup();
     }
-
-
-    //public void OnSelectExited(SelectExitEventArgs args)
-    //{
-    //    RestoreOriginalPosition();
-    //}
+    public void OnSelectExited(SelectExitEventArgs args)
+    {
+        if (DisableSelecting) return;
+        RestoreOriginalPosition();
+    }
 
     private void TriggerPopup()
     {
@@ -148,6 +163,12 @@ public class XRInspectablePart : MonoBehaviour
     //Changing to match with sizeVerification changes
     private void ShowDimensionsPopup()
     {
+        if (documentedShapeDimensions != null)
+        {
+            ShowShapeDimensionsPopup();
+            return;
+        }
+
         // Make sure documented dimensions have been assigned
         if (documentedDimensions == null)
         {
@@ -182,6 +203,24 @@ public class XRInspectablePart : MonoBehaviour
                                                           documentedDimensions.HeightFeet, documentedDimensions.HeightInches,
                                                           documentedDimensions.LengthFeet, documentedDimensions.LengthInches);
 
+    }
+
+    private void ShowShapeDimensionsPopup()
+    {
+        if (documentedShapeDimensions.PartId != partID)
+        {
+            Debug.LogError($"Dimension data mismatch on {name}. " + $"Expected {partID}, but asset contains " + $"{documentedShapeDimensions.PartId}.", this);
+            return;
+        }
+
+        if (!sizeVerification.TryGetDimensions(partTransform, out Transform boundsTransform, out Bounds meshBounds, out _))
+        {
+            Debug.LogWarning($"Could not calculate mesh bounds for {partTransform.name}.", this);
+            return;
+        }
+
+        PopupDimensions dimensionsPopup = GetComponent<PopupDimensions>() ?? gameObject.AddComponent<PopupDimensions>();
+        dimensionsPopup.Show(boundsTransform, meshBounds, documentedShapeDimensions);
     }
 
     private void MovePartInFrontOfCamera()
