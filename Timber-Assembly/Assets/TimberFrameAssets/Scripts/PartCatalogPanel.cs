@@ -26,6 +26,6 @@ public class PartCatalogPanel : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 }

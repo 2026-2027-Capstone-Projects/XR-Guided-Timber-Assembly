@@ -13,7 +13,7 @@ public class CatalogEntryUI : MonoBehaviour
 
     private LocalizedString localizedName;
 
-    public PartInfo.ID PartId {  get; private set; }
+    public PartInfo.ID PartId { get; private set; }
 
     // Raised when the learner selects this entry
     public event Action<PartInfo.ID> Selected;
@@ -47,12 +47,12 @@ public class CatalogEntryUI : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 }

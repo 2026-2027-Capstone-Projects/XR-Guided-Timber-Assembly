@@ -8,5 +8,5 @@ public class PartTypeEntry : ScriptableObject
 
     public PartInfo.ID PartId => partId;
     public Sprite Preview => preview;
-    
+
 }

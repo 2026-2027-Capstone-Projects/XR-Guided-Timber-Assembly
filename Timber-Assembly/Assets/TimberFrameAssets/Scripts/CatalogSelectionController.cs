@@ -101,7 +101,7 @@ public class CatalogSelectionController : MonoBehaviour
     {
         foreach (XRHoverOutline outline in highlighted)
         {
-            if (outline != null) 
+            if (outline != null)
             {
                 outline.SetSelectedOutline(true);
             }
