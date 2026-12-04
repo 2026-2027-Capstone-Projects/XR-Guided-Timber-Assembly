@@ -42,7 +42,6 @@ public class QuestInspectionControlsTests
         Assert.AreEqual(leftHanded, inputType.GetProperty("IsLeftHanded", BindingFlags.NonPublic | BindingFlags.Static)
             .GetValue(null));
 
-        AssertBinding("Enlarge", dominant, "PrimaryButton");
         AssertBinding("Menu", dominant, "SecondaryButton");
         AssertBinding("Grip", dominant, "GripButton");
         AssertBinding("Trigger", dominant, "TriggerButton");

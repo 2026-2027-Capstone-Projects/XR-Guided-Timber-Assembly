@@ -21,7 +21,7 @@ public class RadialMenu : MonoBehaviour
     private const float IconSize = 64f;
     private const float SegmentGapDegrees = 4f;
 
-    private enum Icon { Reset, Resize, Explode, Close, StructureMode, ConnectionMode, PartMode }
+    private enum Icon { Reset, Resize, Explode, Close, StructureMode, ConnectionMode, PartMode, OpenCatalog, CloseCatalog }
 
     private sealed class Command
     {
@@ -57,6 +57,12 @@ public class RadialMenu : MonoBehaviour
             () => GoTo(InteractionMode.Connection)),
         new Command("RadialSingleMode", Icon.PartMode, () => IsNotIn(InteractionMode.Part),
             () => GoTo(InteractionMode.Part)),
+        new Command("RadialOpenCatalog", Icon.OpenCatalog,
+            () => InteractionModeState.Current == InteractionMode.Structure && !PartCatalogPanel.Exists,
+            PartCatalogPanel.Open),
+        new Command("RadialCloseCatalog", Icon.CloseCatalog,
+            () => InteractionModeState.Current == InteractionMode.Structure && PartCatalogPanel.Exists,
+            PartCatalogPanel.Close),
     };
 
     private static bool IsNotIn(InteractionMode mode) =>
@@ -368,6 +374,18 @@ public class RadialMenu : MonoBehaviour
                 strokes.Add(new[] { new Vector2(-0.6f, -0.6f), new Vector2(0.6f, 0.6f) });
                 strokes.Add(new[] { new Vector2(-0.6f, 0.6f), new Vector2(0.6f, -0.6f) });
                 break;
+            case Icon.CloseCatalog:
+                AddCatalogSheet(strokes);
+                strokes.Add(new[] { new Vector2(-0.2f, -0.15f), new Vector2(0.2f, 0.25f) });
+                strokes.Add(new[] { new Vector2(-0.2f, 0.25f), new Vector2(0.2f, -0.15f) });
+                break;
+            case Icon.OpenCatalog:
+                AddCatalogSheet(strokes);
+                for (float y = 0.3f; y >= -0.3f; y -= 0.3f)
+                {
+                    strokes.Add(new[] { new Vector2(-0.25f, y), new Vector2(0.25f, y) });
+                }
+                break;
             case Icon.Resize:
                 AddArrow(strokes, new Vector2(1f, 1f).normalized, 0.1f, 0.85f);
                 AddArrow(strokes, new Vector2(-1f, -1f).normalized, 0.1f, 0.85f);
@@ -409,6 +427,15 @@ public class RadialMenu : MonoBehaviour
                 break;
         }
         return strokes;
+    }
+
+    private static void AddCatalogSheet(List<Vector2[]> strokes)
+    {
+        strokes.Add(new[]
+        {
+            new Vector2(-0.5f, -0.75f), new Vector2(-0.5f, 0.75f), new Vector2(0.5f, 0.75f),
+            new Vector2(0.5f, -0.75f), new Vector2(-0.5f, -0.75f)
+        });
     }
 
     private static void AddSquare(List<Vector2[]> strokes, Vector2 center, float halfSize)

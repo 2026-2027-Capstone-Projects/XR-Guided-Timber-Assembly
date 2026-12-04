@@ -54,6 +54,54 @@ MonoBehaviour:
     m_Localized: Full Structure
     m_Metadata:
       m_Items: []
+  - m_Id: 1010
+    m_Localized: Open Catalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1011
+    m_Localized: Close Catalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1012
+    m_Localized: Point and press the off-hand trigger to place the catalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1013
+    m_Localized: Parts Catalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1014
+    m_Localized: Structure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1015
+    m_Localized: Connections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1016
+    m_Localized: Parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1017
+    m_Localized: Totals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1018
+    m_Localized: Back
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1019
+    m_Localized: The complete timber frame, assembled from the individual parts and connections listed in this catalog. Use the tabs to browse its connections and parts.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1020
+    m_Localized: Total parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1021
+    m_Localized: Total connections
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

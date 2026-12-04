@@ -13,6 +13,7 @@ public class XRHoverOutline : MonoBehaviour
         public MaterialPropertyBlock PropertyBlock;
         public readonly HashSet<XRHoverOutline> HoverRequesters = new HashSet<XRHoverOutline>();
         public readonly HashSet<XRHoverOutline> SelectedRequesters = new HashSet<XRHoverOutline>();
+        public readonly HashSet<XRHoverOutline> HighlightRequesters = new HashSet<XRHoverOutline>();
     }
 
     private static readonly Dictionary<MeshRenderer, RendererOutlineState> RendererStates =
@@ -27,6 +28,7 @@ public class XRHoverOutline : MonoBehaviour
     [Header("State Colors")]
     [SerializeField] private Color hoverColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(1.0f, 0.65f, 0.0f, 1.0f); // Default Orange/Gold
+    [SerializeField] private Color highlightColor = Color.yellow;
 
     private XRBaseInteractable interactable;
     private List<XRHoverOutline> _managedOutlines = null;
@@ -116,6 +118,7 @@ public class XRHoverOutline : MonoBehaviour
         interactable.lastHoverExited.RemoveListener(OnLastHoverExited);
         SetHoverOutline(false);
         SetSelectedOutline(false);
+        SetHighlight(false);
     }
 
     private void OnDestroy()
@@ -197,21 +200,42 @@ public class XRHoverOutline : MonoBehaviour
 
         bool isSelected = state.SelectedRequesters.Count > 0;
         bool isHovered = state.HoverRequesters.Count > 0;
+        bool isHighlighted = state.HighlightRequesters.Count > 0;
 
-        if (!isSelected && !isHovered)
+        if (!isSelected && !isHovered && !isHighlighted)
         {
             state.OverlayRenderer.enabled = false;
             return;
         }
 
-        // Selection state takes visual precedence over hover state
-        Color targetColor = isSelected ? selectedColor : hoverColor;
+        // Catalog highlight wins over selection, which wins over hover
+        Color targetColor = isHighlighted ? highlightColor : isSelected ? selectedColor : hoverColor;
 
         state.OverlayRenderer.GetPropertyBlock(state.PropertyBlock);
         state.PropertyBlock.SetColor(OutlineColorProp, targetColor);
         state.OverlayRenderer.SetPropertyBlock(state.PropertyBlock);
 
         state.OverlayRenderer.enabled = true;
+    }
+
+    /// <summary>Yellow highlight used by the parts catalog; independent of hover and selection.</summary>
+    public void SetHighlight(bool active)
+    {
+        if (targetRenderers == null || outlineMaterial == null) return;
+
+        for (int i = 0; i < targetRenderers.Length; i++)
+        {
+            MeshRenderer renderer = targetRenderers[i];
+            if (renderer == null || renderer.gameObject.name == "__OutlineOverlay") continue;
+
+            if (RendererStates.TryGetValue(renderer, out RendererOutlineState state))
+            {
+                if (active) state.HighlightRequesters.Add(this);
+                else state.HighlightRequesters.Remove(this);
+
+                EvaluateRendererState(state);
+            }
+        }
     }
 
     /// <summary>Clear all managed outlines and then clear the manged outline registry</summary>

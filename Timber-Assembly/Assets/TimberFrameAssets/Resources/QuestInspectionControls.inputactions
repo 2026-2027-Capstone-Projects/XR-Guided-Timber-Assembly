@@ -6,7 +6,6 @@
             "name": "Inspection",
             "id": "0255e6ae-5abc-4f3c-a70d-0889720f353d",
             "actions": [
-                { "name": "Enlarge", "type": "Button", "id": "d43fdf1d-9f4b-4bdd-886c-7da3577df0ab", "expectedControlType": "Button" },
                 { "name": "Menu", "type": "Button", "id": "62488e7e-14e9-4eba-89bf-c2aa6229c8dc", "expectedControlType": "Button" },
                 { "name": "Grip", "type": "Button", "id": "ff4a4b04-b851-452c-86c7-8fd87e146af0", "expectedControlType": "Button" },
                 { "name": "Trigger", "type": "Button", "id": "f52d20b7-24f3-4ba5-8ac9-67244c143e54", "expectedControlType": "Button" },
@@ -18,8 +17,6 @@
                 { "name": "ChooseRight", "type": "Button", "id": "4531c999-628a-402f-a2e4-153e307d216a", "expectedControlType": "Button" }
             ],
             "bindings": [
-                { "id": "960f8179-b1fb-4c54-9828-595d71b1c2b9", "path": "<XRController>{RightHand}/{PrimaryButton}", "groups": "Right", "action": "Enlarge" },
-                { "id": "dc5d19b0-f19b-4d9e-b1a0-4b20dc2c51c2", "path": "<XRController>{LeftHand}/{PrimaryButton}", "groups": "Left", "action": "Enlarge" },
                 { "id": "d867b2c2-5814-4904-a071-aee6d45b6936", "path": "<XRController>{RightHand}/{SecondaryButton}", "groups": "Right", "action": "Menu" },
                 { "id": "9b906894-f9b9-4958-a48b-7c6430799062", "path": "<XRController>{LeftHand}/{SecondaryButton}", "groups": "Left", "action": "Menu" },
                 { "id": "f711939e-a676-41a6-ae0c-7194396b5b95", "path": "<XRController>{RightHand}/{GripButton}", "groups": "Right", "action": "Grip" },

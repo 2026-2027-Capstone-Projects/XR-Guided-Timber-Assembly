@@ -198,11 +198,6 @@ public class InspectionViewController : MonoBehaviour
             previousControllerPosition = position;
             hasControllerDragPosition = true;
         }
-
-        if (QuestInspectionInput.Enlarge.WasPressedThisFrame())
-        {
-            ToggleEnlargement();
-        }
     }
 
     // Holding the dominant grip carries the object with the controller, like dragging it on the end of the ray
@@ -446,7 +441,6 @@ internal static class QuestInspectionInput
 {
     private static InputActionAsset actions;
 
-    internal static InputAction Enlarge { get; private set; }
     internal static InputAction Menu { get; private set; }
     internal static InputAction Grip { get; private set; }
     internal static InputAction Trigger { get; private set; }
@@ -456,6 +450,7 @@ internal static class QuestInspectionInput
     internal static InputAction Close { get; private set; }
     internal static InputAction ChooseLeft { get; private set; }
     internal static InputAction ChooseRight { get; private set; }
+    internal static InputAction OffHandTrigger => IsLeftHanded ? ChooseRight : ChooseLeft;
     internal static bool IsAvailable => actions != null;
     internal static bool HasHandedness { get; private set; }
     internal static bool IsLeftHanded { get; private set; }
@@ -482,7 +477,6 @@ internal static class QuestInspectionInput
             return;
         }
 
-        Enlarge = actions.FindAction("Inspection/Enlarge", true);
         Menu = actions.FindAction("Inspection/Menu", true);
         Grip = actions.FindAction("Inspection/Grip", true);
         Trigger = actions.FindAction("Inspection/Trigger", true);
@@ -492,7 +486,6 @@ internal static class QuestInspectionInput
         Close = actions.FindAction("Inspection/Close", true);
         ChooseLeft = actions.FindAction("Inspection/ChooseLeft", true);
         ChooseRight = actions.FindAction("Inspection/ChooseRight", true);
-        Enlarge.bindingMask = null;
         Menu.bindingMask = null;
         Grip.bindingMask = null;
         Trigger.bindingMask = null;
@@ -507,7 +500,6 @@ internal static class QuestInspectionInput
     {
         string dominant = leftHanded ? "Left" : "Right";
         string offHand = leftHanded ? "Right" : "Left";
-        Enlarge.bindingMask = InputBinding.MaskByGroup(dominant);
         Menu.bindingMask = InputBinding.MaskByGroup(dominant);
         Grip.bindingMask = InputBinding.MaskByGroup(dominant);
         Trigger.bindingMask = InputBinding.MaskByGroup(dominant);

@@ -51,6 +51,54 @@ MonoBehaviour:
     m_Key: RadialStructureMode
     m_Metadata:
       m_Items: []
+  - m_Id: 1010
+    m_Key: RadialOpenCatalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1011
+    m_Key: RadialCloseCatalog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1012
+    m_Key: CatalogPlaceHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1013
+    m_Key: CatalogTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1014
+    m_Key: CatalogTabStructure
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1015
+    m_Key: CatalogTabConnections
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1016
+    m_Key: CatalogTabParts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1017
+    m_Key: CatalogTabTotals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1018
+    m_Key: CatalogBack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1019
+    m_Key: CatalogStructureDescription
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1020
+    m_Key: CatalogTotalParts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1021
+    m_Key: CatalogTotalConnections
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
