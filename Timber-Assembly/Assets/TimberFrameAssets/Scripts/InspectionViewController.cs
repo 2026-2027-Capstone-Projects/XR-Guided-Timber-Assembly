@@ -17,7 +17,7 @@ public class InspectionViewController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float mouseDegreesPerPixel = 0.3f;
 
     [Header("Quest Rotation")]
-    [SerializeField, Min(0.01f)] private float controllerDegreesPerMeter = 180f;
+    [SerializeField, Min(0.01f)] private float controllerDegreesPerMeter = 360f;
 
     [Header("Desktop Shortcuts (editor/desktop testing)")]
     [SerializeField] private Key enlargeKey = Key.Digit3;
@@ -47,6 +47,8 @@ public class InspectionViewController : MonoBehaviour
     private Coroutine rotationCoroutine;
     private Vector3 currentAngularVelocity;
     private bool hasControllerDragPosition;
+    private bool isGrabbing;
+    private Vector3 grabOffset;
     private Vector3 previousControllerPosition;
 
     public event System.Action EnlargementChanged;
@@ -67,12 +69,22 @@ public class InspectionViewController : MonoBehaviour
 
     private void Update()
     {
-        if (isInspecting)
+        // Only the topmost inspected object (e.g. a part opened from a connection) takes input
+        if (isInspecting && Active == this)
         {
             RotateWithMouseDrag();
             HandleKeyboardShortcuts();
             HandleQuestControls();
         }
+    }
+
+    /// <summary>
+    /// Points the controller at a different transform (e.g. a Connection root) and records its current pose as the reset baseline.
+    /// </summary>
+    public void Bind(Transform target)
+    {
+        inspectedTransform = target;
+        CacheOriginalTransform();
     }
 
     private void HandleKeyboardShortcuts()
@@ -105,7 +117,29 @@ public class InspectionViewController : MonoBehaviour
     {
         isInspecting = inspecting;
         hasControllerDragPosition = false;
+        isGrabbing = false;
+        if (inspecting)
+        {
+            if (Active != null && Active != this)
+            {
+                below = Active;
+            }
+            Active = this;
+        }
+        else if (Active == this)
+        {
+            Active = below != null && below.isInspecting ? below : null;
+            below = null;
+        }
     }
+
+    // The inspected object this one was opened from (a connection under one of its parts), restored when this closes
+    private InspectionViewController below;
+
+    /// <summary>
+    /// The controller of the part currently being inspected, if any (target of radial menu commands).
+    /// </summary>
+    public static InspectionViewController Active { get; private set; }
 
     // Hold the left mouse button and drag; rotates around the camera's axes so it feels natural from any orientation.
     private void RotateWithMouseDrag()
@@ -135,7 +169,16 @@ public class InspectionViewController : MonoBehaviour
         }
 
         Camera cam = Camera.main;
-        if (!QuestInspectionInput.Grip.IsPressed() || !QuestInspectionInput.Tracked.IsPressed() || cam == null)
+        if (cam == null || !QuestInspectionInput.Tracked.IsPressed())
+        {
+            hasControllerDragPosition = false;
+            isGrabbing = false;
+            return;
+        }
+
+        UpdateControllerGrab(cam);
+
+        if (!QuestInspectionInput.Trigger.IsPressed() || isGrabbing)
         {
             hasControllerDragPosition = false;
         }
@@ -160,9 +203,34 @@ public class InspectionViewController : MonoBehaviour
         {
             ToggleEnlargement();
         }
-        if (QuestInspectionInput.Reset.WasPressedThisFrame())
+    }
+
+    // Holding the dominant grip carries the object with the controller, like dragging it on the end of the ray
+    private void UpdateControllerGrab(Camera cam)
+    {
+        if (!QuestInspectionInput.Grip.IsPressed())
         {
-            ResetInspectionView();
+            isGrabbing = false;
+            return;
+        }
+
+        Transform trackingOrigin = cam.transform.parent;
+        Vector3 position = QuestInspectionInput.Position.ReadValue<Vector3>();
+        Quaternion rotation = QuestInspectionInput.Rotation.ReadValue<Quaternion>();
+        if (trackingOrigin != null)
+        {
+            position = trackingOrigin.TransformPoint(position);
+            rotation = trackingOrigin.rotation * rotation;
+        }
+
+        if (!isGrabbing)
+        {
+            grabOffset = Quaternion.Inverse(rotation) * (inspectedTransform.position - position);
+            isGrabbing = true;
+        }
+        else
+        {
+            inspectedTransform.position = position + rotation * grabOffset;
         }
     }
 
@@ -379,9 +447,11 @@ internal static class QuestInspectionInput
     private static InputActionAsset actions;
 
     internal static InputAction Enlarge { get; private set; }
-    internal static InputAction Reset { get; private set; }
+    internal static InputAction Menu { get; private set; }
     internal static InputAction Grip { get; private set; }
+    internal static InputAction Trigger { get; private set; }
     internal static InputAction Position { get; private set; }
+    internal static InputAction Rotation { get; private set; }
     internal static InputAction Tracked { get; private set; }
     internal static InputAction Close { get; private set; }
     internal static InputAction ChooseLeft { get; private set; }
@@ -413,17 +483,21 @@ internal static class QuestInspectionInput
         }
 
         Enlarge = actions.FindAction("Inspection/Enlarge", true);
-        Reset = actions.FindAction("Inspection/Reset", true);
+        Menu = actions.FindAction("Inspection/Menu", true);
         Grip = actions.FindAction("Inspection/Grip", true);
+        Trigger = actions.FindAction("Inspection/Trigger", true);
         Position = actions.FindAction("Inspection/Position", true);
+        Rotation = actions.FindAction("Inspection/Rotation", true);
         Tracked = actions.FindAction("Inspection/Tracked", true);
         Close = actions.FindAction("Inspection/Close", true);
         ChooseLeft = actions.FindAction("Inspection/ChooseLeft", true);
         ChooseRight = actions.FindAction("Inspection/ChooseRight", true);
         Enlarge.bindingMask = null;
-        Reset.bindingMask = null;
+        Menu.bindingMask = null;
         Grip.bindingMask = null;
+        Trigger.bindingMask = null;
         Position.bindingMask = null;
+        Rotation.bindingMask = null;
         Tracked.bindingMask = null;
         Close.bindingMask = null;
         actions.Enable();
@@ -434,9 +508,11 @@ internal static class QuestInspectionInput
         string dominant = leftHanded ? "Left" : "Right";
         string offHand = leftHanded ? "Right" : "Left";
         Enlarge.bindingMask = InputBinding.MaskByGroup(dominant);
-        Reset.bindingMask = InputBinding.MaskByGroup(dominant);
+        Menu.bindingMask = InputBinding.MaskByGroup(dominant);
         Grip.bindingMask = InputBinding.MaskByGroup(dominant);
+        Trigger.bindingMask = InputBinding.MaskByGroup(dominant);
         Position.bindingMask = InputBinding.MaskByGroup(dominant);
+        Rotation.bindingMask = InputBinding.MaskByGroup(dominant);
         Tracked.bindingMask = InputBinding.MaskByGroup(dominant);
         Close.bindingMask = InputBinding.MaskByGroup(offHand);
         IsLeftHanded = leftHanded;

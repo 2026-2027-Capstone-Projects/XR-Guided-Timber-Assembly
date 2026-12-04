@@ -29,6 +29,18 @@ public class PopupUIManager : MonoBehaviour
     private XRInspectablePart currentInspectablePart;
     public bool HasActiveInspection => currentInspectablePart != null;
     private Connection currentInspectableConnection;
+    private Connection parentConnection;
+    public bool HasActiveConnection => currentInspectableConnection != null;
+    public bool HasConnectionContext => currentInspectableConnection != null || parentConnection != null;
+    public bool IsIdle => !HasActiveInspection && !HasActiveConnection;
+
+    public void ToggleConnectionExplosion()
+    {
+        if (currentInspectableConnection != null)
+        {
+            currentInspectableConnection.ToggleExploded();
+        }
+    }
 
     public bool IsInspecting(XRInspectablePart part)
     {
@@ -41,6 +53,7 @@ public class PopupUIManager : MonoBehaviour
     private readonly List<Behaviour> suspendedJumpProviders = new List<Behaviour>();
     private readonly List<Behaviour> suspendedGrabProviders = new List<Behaviour>();
     private bool warnedAboutMissingCamera;
+    private bool needsOffHandAttach;
 
     private void Awake()
     {
@@ -92,12 +105,17 @@ public class PopupUIManager : MonoBehaviour
             return;
         }
 
+        if (needsOffHandAttach)
+        {
+            AttachToOffHand();
+        }
+
         if (!HasActiveInspection && QuestInspectionInput.IsAvailable &&
             !QuestInspectionInput.ChooseLeft.IsPressed() && !QuestInspectionInput.ChooseRight.IsPressed())
         {
             RestoreLocomotion(suspendedJumpProviders);
         }
-        if (!HasActiveInspection && QuestInspectionInput.IsAvailable && !QuestInspectionInput.Grip.IsPressed())
+        if (IsIdle && QuestInspectionInput.IsAvailable && !QuestInspectionInput.Grip.IsPressed())
         {
             RestoreLocomotion(suspendedGrabProviders);
         }
@@ -140,13 +158,15 @@ public class PopupUIManager : MonoBehaviour
 
         string controllerName = QuestInspectionInput.IsLeftHanded ? "Right Controller" : "Left Controller";
         GameObject controller = _anchorObject != null && _anchorObject.name == controllerName
-            ? _anchorObject : GameObject.Find(controllerName);
+            ? _anchorObject : FindOffHandController(controllerName);
         if (controller == null)
         {
-            Debug.LogWarning($"Cannot anchor popup because no {controllerName} was found.", this);
+            // Retried from Update: the rig only activates a controller object once it is tracked
+            needsOffHandAttach = true;
             return;
         }
 
+        needsOffHandAttach = false;
         transform.SetParent(controller.transform, false);
         Vector3 position = leftControllerLocalPosition;
         if (QuestInspectionInput.IsLeftHanded)
@@ -155,6 +175,22 @@ public class PopupUIManager : MonoBehaviour
         }
         transform.localPosition = position;
         transform.localRotation = Quaternion.identity;
+    }
+
+    // GameObject.Find skips inactive objects, and the rig's input modality manager toggles controller objects.
+    private static GameObject FindOffHandController(string controllerName)
+    {
+        Camera mainCamera = Camera.main;
+        XROrigin origin = mainCamera != null ? mainCamera.GetComponentInParent<XROrigin>() : null;
+        if (origin != null)
+        {
+            foreach (Transform child in origin.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == controllerName)
+                    return child.gameObject;
+            }
+        }
+        return GameObject.Find(controllerName);
     }
 
     private void EnsureHandednessPrompt()
@@ -280,7 +316,11 @@ public class PopupUIManager : MonoBehaviour
     /// </param>
     public void ShowPopup(XRInspectablePart sourcePart)
     {
+        // A part opened from a connection keeps that connection open (it is restored when the part closes)
+        Connection layerBelow = currentInspectableConnection != null ? currentInspectableConnection : parentConnection;
+        currentInspectableConnection = null;
         ClearCurrentState();
+        parentConnection = layerBelow;
 
         if (sourcePart == null)
         {
@@ -323,6 +363,7 @@ public class PopupUIManager : MonoBehaviour
             return;
         }
 
+        SuspendLocomotion(suspendedGrabProviders, true);
         currentInspectableConnection = sourceConnection;
         currentActiveOutline = sourceConnection.HoverOutline;
 
@@ -384,10 +425,36 @@ public class PopupUIManager : MonoBehaviour
         popupPanel.SetActive(true);
     }
 
+    /// <summary>
+    /// Closes the current panel. A part opened from a connection returns to that connection's panel instead.
+    /// </summary>
     public void ClosePopup()
     {
+        Connection returnTo = currentInspectablePart != null ? parentConnection : null;
+        parentConnection = null;
         ClearCurrentState();
+
+        if (returnTo != null && returnTo.IsInspecting)
+        {
+            ShowPopup(returnTo);
+            return;
+        }
+
         popupPanel.SetActive(false);
+    }
+
+    /// <summary>
+    /// Closes the current panel and any connection kept open beneath it.
+    /// </summary>
+    public void CloseAll()
+    {
+        Connection layerBelow = parentConnection;
+        parentConnection = null;
+        ClosePopup();
+        if (layerBelow != null)
+        {
+            layerBelow.EndInspection();
+        }
     }
 
     private void UpdateHeader(string translatedValue)

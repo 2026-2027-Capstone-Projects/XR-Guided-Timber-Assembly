@@ -23,6 +23,34 @@ MonoBehaviour:
     m_Key: ObjectNormalSize
     m_Metadata:
       m_Items: []
+  - m_Id: 1003
+    m_Key: RadialResetView
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1004
+    m_Key: RadialToggleSize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1005
+    m_Key: RadialToggleExplode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1006
+    m_Key: RadialClosePanel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1007
+    m_Key: RadialSingleMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008
+    m_Key: RadialConnectionMode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1009
+    m_Key: RadialStructureMode
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

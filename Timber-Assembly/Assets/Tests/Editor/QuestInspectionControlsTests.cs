@@ -43,9 +43,11 @@ public class QuestInspectionControlsTests
             .GetValue(null));
 
         AssertBinding("Enlarge", dominant, "PrimaryButton");
-        AssertBinding("Reset", dominant, "SecondaryButton");
+        AssertBinding("Menu", dominant, "SecondaryButton");
         AssertBinding("Grip", dominant, "GripButton");
+        AssertBinding("Trigger", dominant, "TriggerButton");
         AssertBinding("Position", dominant, "devicePosition");
+        AssertBinding("Rotation", dominant, "deviceRotation");
         AssertBinding("Tracked", dominant, "isTracked");
         AssertBinding("Close", offHand, "SecondaryButton");
     }

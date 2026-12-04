@@ -67,6 +67,8 @@ public class XRInspectablePart : MonoBehaviour
     {
         // Cache reference to UX interface
         interactable = GetComponent<XRSimpleInteractable>();
+        DominantTriggerSelectFilter.Apply(interactable,
+            () => InteractionModeState.Current == InteractionMode.Part || DisableSelecting);
         partTransform = transform.parent != null ? transform.parent : transform;
         _initialPosition = partTransform.position;
 
@@ -78,7 +80,7 @@ public class XRInspectablePart : MonoBehaviour
         hoverOutline ??= GetComponent<XRHoverOutline>();
 
         // Auto-detect inspection controllers if not assigned
-        inspectionViewController ??= GetComponent<InspectionViewController>();
+        inspectionViewController ??= GetComponent<InspectionViewController>() ?? gameObject.AddComponent<InspectionViewController>();
         inspectionUIController ??= GetComponentInChildren<InspectionUIController>();
 
     }
@@ -115,6 +117,11 @@ public class XRInspectablePart : MonoBehaviour
         if (DisableSelecting) return;
         RestoreOriginalPosition();
     }
+
+    /// <summary>
+    /// Opens this part for inspection even while it is held by a connection (whose own handlers own selection).
+    /// </summary>
+    public void Inspect() => TriggerPopup();
 
     private void TriggerPopup()
     {

@@ -26,6 +26,34 @@ MonoBehaviour:
     m_Localized: Object returned to normal size
     m_Metadata:
       m_Items: []
+  - m_Id: 1003
+    m_Localized: Reset View
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1004
+    m_Localized: Enlarge / Shrink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1005
+    m_Localized: Explode / Assemble
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1006
+    m_Localized: Close Panel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1007
+    m_Localized: Single Inspection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1008
+    m_Localized: Connection Mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1009
+    m_Localized: Full Structure
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

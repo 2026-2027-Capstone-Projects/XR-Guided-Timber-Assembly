@@ -131,6 +131,7 @@ public class Connection : MonoBehaviour
     private MultiObjectSmoothMover.MoveTarget[] _moverTargets;
 
     private Coroutine _placementRoutine;
+    private InspectionViewController _view;
     #endregion
 
     #region Public Properties
@@ -163,6 +164,8 @@ public class Connection : MonoBehaviour
             _selectionCollider = GetComponentInChildren<SphereCollider>();
         if (_interactable == null)
             _interactable = GetComponentInChildren<XRSimpleInteractable>();
+        DominantTriggerSelectFilter.Apply(_interactable,
+            () => InteractionModeState.Current == InteractionMode.Connection || IsInspecting);
         if (_explosionMover == null)
             _explosionMover = GetComponentInChildren<MultiObjectSmoothMover>();
         if (_explosionMover != null)
@@ -174,6 +177,10 @@ public class Connection : MonoBehaviour
 
         // Enforce uniform scale to prevent mesh shearing when reparenting parts
         transform.localScale = Vector3.one;
+
+        _view = gameObject.AddComponent<InspectionViewController>();
+        _view.Bind(transform);
+        _view.enabled = false;
 
         // Save initialized world & local transforms for drift-free restoration
         _initialWorldRigidTransform = (transform.position, transform.rotation);
@@ -245,11 +252,13 @@ public class Connection : MonoBehaviour
             //_interactable.selectExited.AddListener(OnSelectExited);
         }
 
-
+        InteractionModeState.Changed += ApplyInteractionMode;
+        ApplyInteractionMode(InteractionModeState.Current);
     }
 
     private void OnDisable()
     {
+        InteractionModeState.Changed -= ApplyInteractionMode;
         if (_interactable != null)
         {
             _interactable.selectEntered.RemoveListener(OnSelectEntered);
@@ -429,6 +438,8 @@ public class Connection : MonoBehaviour
 
         _isEndingInspection = true;
         _meshRenderer.enabled = true;
+        _view.SetInspecting(false);
+        _view.enabled = false;
 
         if (instant || _explosionMover.IsAtStateA)
         {
@@ -444,6 +455,16 @@ public class Connection : MonoBehaviour
     #endregion
 
     #region XR Interaction Handlers
+    // Connection markers are only shown and pickable in connection mode (never mid-inspection)
+    private void ApplyInteractionMode(InteractionMode mode)
+    {
+        if (IsInspecting || _isEndingInspection) return;
+
+        bool active = mode == InteractionMode.Connection;
+        if (_meshRenderer != null) _meshRenderer.enabled = active;
+        if (_selectionCollider != null) _selectionCollider.enabled = active;
+    }
+
     private void OnSelectEntered(SelectEnterEventArgs args)
     {
         if (!IsInspecting)
@@ -451,7 +472,7 @@ public class Connection : MonoBehaviour
             BeginInspection();
             TriggerPopup();
         }
-        else
+        else if (!TryInspectPart(args.interactableObject))
         {
             ToggleExploded();
         }
@@ -459,10 +480,30 @@ public class Connection : MonoBehaviour
 
     private void OnActivated(ActivateEventArgs args)
     {
-        if (IsInspecting)
+        if (IsInspecting && !TryInspectPart(args.interactableObject))
         {
             ToggleExploded();
         }
+    }
+
+    // In Part mode, picking one of this connection's parts inspects it while the connection stays open behind it
+    private bool TryInspectPart(IXRInteractable interactable)
+    {
+        if (InteractionModeState.Current != InteractionMode.Part)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _participants.Length; i++)
+        {
+            XRInspectablePart part = _participants[i].part;
+            if (part != null && part.interactable == interactable)
+            {
+                part.Inspect();
+                return true;
+            }
+        }
+        return false;
     }
     #endregion
 
@@ -533,9 +574,9 @@ public class Connection : MonoBehaviour
             inspectable.interactable.activated.RemoveListener(OnActivated);
         }
 
-        _selectionCollider.enabled = true;
         _isEndingInspection = false;
         IsInspecting = false;
+        ApplyInteractionMode(InteractionModeState.Current);
 
         if (ActiveConnection == this) // Race condition?
             ActiveConnection = null;
@@ -573,6 +614,14 @@ public class Connection : MonoBehaviour
         transform.position = targetWorldPos;
         //transform.rotation = targetWorldRot;
         transform.localScale = targetScale;
+
+        // Rotation, enlarge, reset and grab-move apply once the connection has settled in front of the user
+        if (!_isEndingInspection)
+        {
+            _view.Bind(transform);
+            _view.enabled = true;
+            _view.SetInspecting(true);
+        }
     }
 
     private void StartPlacementRoutine(IEnumerator routine)
