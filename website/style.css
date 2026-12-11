@@ -14,7 +14,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   background-image: url("beaver.jpeg");
-  background-image: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.38)), url("beaver.jpeg");
+  background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.38)), url("beaver.jpeg");
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -48,6 +48,14 @@ main {
   flex: 1;
   color: white;
   padding: 0 30px;
+  padding-bottom: 0px;
+}
+
+.about-main {
+  flex-direction: column;
+  align-items: stretch;
+  font-size: 20px;
+  text-align: center;
 }
 
 .text-left,
@@ -81,7 +89,7 @@ p {
 }
 
 @media (max-width: 700px) {
-  main {
+  .homemain {
     flex-direction: column;
     gap: 24px;
   }
@@ -104,4 +112,23 @@ footer a {
 
 main h2 {
   margin-top: 0px;
+}
+
+.lower {
+  text-align: center;
+  color: white;
+  margin: 0px;
+  padding-top: 0px;
+  padding-bottom: 20px;
+}
+
+.lower a {
+  color: white;
+  padding-right: 120px;
+  padding-left: 120px;
+}
+
+.center-title {
+  text-align: center;
+  font-size: 50px;
 }
