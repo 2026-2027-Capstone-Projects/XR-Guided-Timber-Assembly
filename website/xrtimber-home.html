@@ -33,14 +33,34 @@
           <h1>
             Gallery 
           </h1> 
-          <div class="gallery">
-             <!-- Going to add screenshots from program here-->
+          <div class="gallery" aria-label="Project image gallery">
+            <button class="gallery-arrow" type="button" data-gallery-previous aria-label="Previous image">&lsaquo;</button>
+            <div class="gallery-track">
+              <button class="gallery-item" type="button" aria-label="Show image 1">
+                <img src="gallery1.png" alt="Timber assembly gallery image 1">
+              </button>
+              <button class="gallery-item" type="button" aria-label="Show image 2">
+                <img src="gallery2.png" alt="Timber assembly gallery image 2">
+              </button>
+              <button class="gallery-item" type="button" aria-label="Show image 3">
+                <img src="gallery3.png" alt="Timber assembly gallery image 3">
+              </button>
+              <button class="gallery-item" type="button" aria-label="Show image 4">
+                <img src="gallery4.png" alt="Timber assembly gallery image 4">
+              </button>
+              <button class="gallery-item" type="button" aria-label="Show image 5">
+                <img src="gallery5.png" alt="Timber assembly gallery image 5">
+              </button>
+            </div>
+            <button class="gallery-arrow" type="button" data-gallery-next aria-label="Next image">&rsaquo;</button>
           </div>
+          <p class="gallery-status" aria-live="polite">1 / 5</p>
       </div>
     <footer>
       <a href="mailto:robinset@oregonstate.edu">Contact</a>
       <a href="https://github.com/2026-2027-Capstone-Projects/XR-Guided-Timber-Assembly">GitHub</a>
       <a href="xrtimber-about.html">About</a>
     </footer>
+    <script src="gallery.js"></script>
   </body>
 </html>
