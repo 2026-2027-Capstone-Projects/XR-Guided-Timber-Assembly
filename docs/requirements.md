@@ -39,7 +39,7 @@ The final system should include:
 
 ## FR-1 Component Visualization
 
-The system shall display timber components within an XR environment.
+The system shall display timber components within an AR environment.
 
 ### Acceptance Criteria
 

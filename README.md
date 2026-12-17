@@ -10,20 +10,19 @@ The project builds on ongoing research in augmented and extended reality for tim
 ## Requirements
 Unity Editor Version: 6000.3.26f1
 
+XR/VR Headset with Controllers. (Testing performed on Meta Quest 3)
+
 ## Instructions to Run
-In its current state, the project requires the Unity editor to view and run the program. To open and run the program in Unity, navigate to Projects, add the project by selecting "Add", and then "Add from repo". After the project is added, open the project in the Unity editor. In the project window, navigate to Assets/Scenes and select "MC1Scene" (make sure to select the scene file, not the folder of the same name)
+In its current state, the project requires the Unity editor to view and run the program, which can be run on either a computer or XR headset. To open and run the program in Unity, navigate to Projects, add the project by selecting "Add", and then "Add from repo". After the project is added, open the project in the Unity editor. In the project window, navigate to Assets/Scenes and select "RefactorScene" (make sure to select the scene file, not the folder of the same name)
 
 After opening the file, click the Play button at the top of the editor to test the program. 
 
 ### Inspection controls
 
-At the start of each session, choose your dominant hand by pressing the **lower
-face button** on that controller. In the editor, click the Game view and press
-**L** or **R** instead. The choice lasts for the session; it is not saved to a
+At the start of each session, choose your dominant hand by pressing the **trigger button** on the desired controller. When utilizing the editor on computer, use **Shift + T** to select the left controller, and **t** to select the right. The choice lasts for the session; it is not saved to a
 profile.
 
-Select a part to inspect it. On the dominant controller, press the **lower face
-button** to toggle enlargement and the **upper face button** to reset rotation
+Select a part to inspect it by pointing the controller at the desired part and selecting with the **trigger** or **grip** button on the dominant hand. With the part selected, on the dominant controller, press the **lower face button** to toggle enlargement and the **upper face button** to reset rotation
 and scale. Hold the dominant grip and move the controller left, right, up, or
 down to rotate the part; release to stop. Press the **upper face button** on
 the off hand to exit inspection. The information popup follows the off hand.
